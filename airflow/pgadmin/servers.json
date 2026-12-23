@@ -1,0 +1,22 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "postgres-db (ecom)",
+      "Group": "Servers",
+      "Host": "postgres-db",
+      "Port": 5432,
+      "MaintenanceDB": "ecom",
+      "Username": "ecom",
+      "SSLMode": "prefer"
+    },
+    "2": {
+      "Name": "airflow metadata",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "airflow",
+      "Username": "airflow",
+      "SSLMode": "prefer"
+    }
+  }
+}
