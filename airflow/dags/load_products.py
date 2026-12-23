@@ -1,6 +1,8 @@
 
-from airflow.sdk import dag, task
+from airflow.sdk import dag, task, get_current_context
 from airflow.exceptions import AirflowException
+from airflow.providers.google.cloud.transfers.local_to_gcs import LocalFilesystemToGCSOperator
+from airflow.providers.google.cloud.transfers.gcs_to_bigquery import GCSToBigQueryOperator
 import os
 import json
 from dotenv import load_dotenv
@@ -8,7 +10,6 @@ load_dotenv()
 from pprint import pprint
 from datetime import timedelta
 import pandas as pd
-
 
 from include.api import schema, api_fn
 from include.dq import data_quality
@@ -18,8 +19,12 @@ from include.pgdb.connection import engine, metadata
 
 
 
+
 API_URL = os.getenv("API_URL")
 API_HEADERS = json.loads( str(os.getenv("API_HEADERS")) )
+PARQUET_OUTPUT_PATH = "/tmp/products.parquet"
+GCS_BUCKET_NAME = "faker-ecom-pipeline"
+GCS_PRODUCT_FILE_PATH = "products/products.parquet"
 
 
 
@@ -36,8 +41,8 @@ def load_products():
         retry_exponential_backoff=True,
     )
     def get_api_products():
-        url = f"{API_URL}/airflow_pj/product_list"
 
+        url = f"{API_URL}/airflow_pj/product_list"
         data = api_fn.get_api_data(url, API_HEADERS)
 
         pprint(data)
@@ -79,21 +84,35 @@ def load_products():
 
     @task
     def save_as_parquet(data):
+
         df = pd.DataFrame(data["valid_list"])
-
-        OUTPUT_PATH = "/tmp"
-        FILE_PATH = f"{OUTPUT_PATH}/products.parquet"
-        df.to_parquet(FILE_PATH, engine="pyarrow")
+        df.to_parquet(PARQUET_OUTPUT_PATH, engine="pyarrow")
 
 
-    @task
-    def upload_gcs():
-        pass
+    upload_gcs = LocalFilesystemToGCSOperator(
+        task_id = "upload_gcs",
+        # local
+        src= PARQUET_OUTPUT_PATH,
+        # gcs
+        gcp_conn_id= 'google_cloud_default',
+        bucket= GCS_BUCKET_NAME,
+        dst= GCS_PRODUCT_FILE_PATH,
+    )
 
 
-    @task
-    def upload_bq():
-        pass
+    upload_bq = GCSToBigQueryOperator(
+        task_id= "upload_bq",
+        gcp_conn_id= 'google_cloud_default',
+        # gcs
+        bucket= GCS_BUCKET_NAME,
+        source_objects= GCS_PRODUCT_FILE_PATH,
+        source_format= "PARQUET",
+        # bq
+        destination_project_dataset_table= "airflow_pj_dataset_raw.raw_products",
+        write_disposition="WRITE_TRUNCATE",
+        create_disposition="CREATE_IF_NEEDED",
+    )
+
 
 
     create_table = create_table_if_not_exists()
@@ -102,8 +121,10 @@ def load_products():
     velidated_data = validate_api()
     check_unique = product_id_check_unique(velidated_data)
     to_parquet = save_as_parquet(velidated_data)
+    to_gcs = upload_gcs
+    to_bq = upload_bq
 
-    [create_table , api_data] >> upload_pg >> velidated_data >> check_unique >> to_parquet
+    [create_table , api_data] >> upload_pg >> velidated_data >> check_unique >> to_parquet >> to_gcs >> to_bq
 
 
 load_products()

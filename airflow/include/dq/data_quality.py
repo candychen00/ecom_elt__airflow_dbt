@@ -3,7 +3,7 @@ import pandas as pd
 from airflow.exceptions import AirflowException
 
 
-def is_column_unique(column_name: str, data: list[dict]):
+def is_column_unique(column_name: str, data: list[dict]) -> bool:
 
     try:
         df = pd.DataFrame(data)
