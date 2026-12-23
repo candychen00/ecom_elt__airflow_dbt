@@ -78,6 +78,10 @@ x-airflow-common:
     AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
     # Connection to the ecom data warehouse (conn_id: ecom_postgres)
     AIRFLOW_CONN_ECOM_POSTGRES: postgresql://${ECOM_DB_USER:-ecom}:${ECOM_DB_PASSWORD:-ecom}@postgres-db:5432/${ECOM_DB_NAME:-ecom}
+    AIRFLOW_CONN_GOOGLE_CLOUD_DEFAULT: >-
+      {"conn_type": "google_cloud_platform",
+      "extra": {"key_path": "$GCP_KEY_PATH",
+                "project": "${GCP_PROJECT_ID}"}}
   volumes:
     - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
     - ${AIRFLOW_PROJ_DIR:-.}/logs:/opt/airflow/logs
@@ -137,7 +141,7 @@ services:
       - "5050:80"
     volumes:
       - pgadmin-data:/var/lib/pgadmin
-      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - ./include/pgadmin/servers.json:/pgadmin4/servers.json:ro
     depends_on:
       postgres-db:
         condition: service_healthy
