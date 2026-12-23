@@ -3,6 +3,7 @@
 import requests
 from pydantic import ValidationError
 from airflow.exceptions import AirflowException
+from typing import Any, TypedDict
 
 
 
@@ -24,7 +25,17 @@ def get_api_data(url, headers=None, params=None, timeout=120):
 
 
 
-def validate_api_data(model, data):
+
+
+class ApiValidationResult(TypedDict):
+    valid_count: int
+    invalid_count: int
+    valid_list: list[dict[str, Any]]
+    invalid_list: list[dict[str, Any]]
+
+
+
+def validate_api_data(model, data) -> ApiValidationResult:
     valid_list, invalid_list = [], []
     valid_count, invalid_count = 0, 0
 

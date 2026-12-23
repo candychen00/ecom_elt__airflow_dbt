@@ -1,5 +1,5 @@
 
-from airflow.sdk import dag, task, get_current_context
+from airflow.sdk import dag, task
 from airflow.exceptions import AirflowException
 from airflow.providers.google.cloud.transfers.local_to_gcs import LocalFilesystemToGCSOperator
 from airflow.providers.google.cloud.transfers.gcs_to_bigquery import GCSToBigQueryOperator
@@ -13,40 +13,43 @@ import pandas as pd
 
 from include.api import schema, api_fn
 from include.dq import data_quality
-from include.pgdb import tables, crud
-from include.pgdb.connection import engine, metadata
+from include.pgdb import crud
 
 
 
 
 
-API_URL = os.getenv("API_URL")
-API_HEADERS = json.loads( str(os.getenv("API_HEADERS")) )
+API_URL_BASE = os.getenv("API_URL_BASE")
+API_URL_HEADERS = json.loads( str(os.getenv("API_URL_HEADERS")) )
 PARQUET_OUTPUT_PATH = "/tmp/products.parquet"
+
 GCS_BUCKET_NAME = "faker-ecom-pipeline"
 GCS_PRODUCT_FILE_PATH = "products/products.parquet"
 
 
 
 
+
 @dag(
     schedule=None,
-    tags=["raw", "products"]
+    tags=["airflow_elt", "raw", "products"]
 )
 def load_products():
+
 
     @task(
         retries=3,
         retry_delay=timedelta(seconds=30),
         retry_exponential_backoff=True,
     )
-    def get_api_products():
+    def get_api_products() -> list[dict]:
 
-        url = f"{API_URL}/airflow_pj/product_list"
-        data = api_fn.get_api_data(url, API_HEADERS)
+        url = f"{API_URL_BASE}/airflow_pj/product_list"
+        data = api_fn.get_api_data(url, API_URL_HEADERS)
 
         pprint(data)
         return data
+
 
 
     @task
@@ -57,14 +60,16 @@ def load_products():
         crud.create_table_if_not_exists()
 
 
+
     @task
-    def load_to_pgdb(data):
+    def load_to_pgdb(data: list[dict]):
 
         crud.table_bulk_insert("products", data)
 
 
+
     @task
-    def validate_api():
+    def validate_api() -> api_fn.ApiValidationResult:
 
         rows = crud.table_select_all("products")
         pprint(rows)
@@ -74,19 +79,22 @@ def load_products():
         return result
 
 
+
     @task
-    def product_id_check_unique(data):
+    def product_id_check_unique(data: api_fn.ApiValidationResult):
 
         result = data_quality.is_column_unique("product_id", data["valid_list"])
         if result == False:
             raise AirflowException("Product_id column is not unique.")
 
 
+
     @task
-    def save_as_parquet(data):
+    def save_as_parquet(data: api_fn.ApiValidationResult):
 
         df = pd.DataFrame(data["valid_list"])
         df.to_parquet(PARQUET_OUTPUT_PATH, engine="pyarrow")
+
 
 
     upload_gcs = LocalFilesystemToGCSOperator(
@@ -98,6 +106,7 @@ def load_products():
         bucket= GCS_BUCKET_NAME,
         dst= GCS_PRODUCT_FILE_PATH,
     )
+
 
 
     upload_bq = GCSToBigQueryOperator(
@@ -125,6 +134,5 @@ def load_products():
     to_bq = upload_bq
 
     [create_table , api_data] >> upload_pg >> velidated_data >> check_unique >> to_parquet >> to_gcs >> to_bq
-
 
 load_products()

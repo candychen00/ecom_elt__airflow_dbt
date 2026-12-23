@@ -5,6 +5,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from airflow.exceptions import AirflowException
 
 from include.pgdb.connection import engine, metadata
+from include.pgdb import tables
+from typing import Any
 
 
 
@@ -87,6 +89,28 @@ def table_select_all(table_name: str, engine = engine, meta_data = metadata):
 
     except Exception as e:
         raise AirflowException(f"Failed to select all from '{table_name}': {e}") from e
+
+
+
+def table_select_where_match(
+        table_name: str, 
+        where_column_is: str,
+        where_value_is: Any,
+        engine=engine, 
+        meta_data= metadata,
+    ):
+    try:
+        table_obj = Table(table_name, meta_data, autoload_with=engine)
+
+        with engine.connect() as conn:
+            stmt = table_obj.select().where( table_obj.columns[where_column_is] == where_value_is )
+            result = conn.execute(stmt).mappings()
+
+        result_to_return = [ dict(row) for row in result]
+        return result_to_return
+
+    except Exception as e:
+        raise AirflowException(f"Failed to select certain match data from '{table_name}': {e}") from e
 
 
 
