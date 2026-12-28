@@ -18,6 +18,7 @@ from include.pgdb import crud
 
 
 
+
 API_URL_BASE = os.getenv("API_URL_BASE")
 API_URL_HEADERS = json.loads( str(os.getenv("API_URL_HEADERS")) )
 
@@ -49,7 +50,7 @@ def load_customers():
         run_time = ctx["logical_date"].in_timezone("Asia/Taipei").strftime("%Y-%m-%d %H:%M:%S")
         print(f"run_time = {run_time}")
 
-        num = 3
+        num = 50
         url = f"{API_URL_BASE}/airflow_pj/fake_customers?num={num}"
         result = api_fn.get_api_data(url, API_URL_HEADERS)
 

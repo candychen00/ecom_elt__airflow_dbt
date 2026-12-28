@@ -21,6 +21,7 @@ from include.pgdb import crud
 
 API_URL_BASE = os.getenv("API_URL_BASE")
 API_URL_HEADERS = json.loads( str(os.getenv("API_URL_HEADERS")) )
+
 PARQUET_OUTPUT_PATH = "/tmp/products.parquet"
 
 GCS_BUCKET_NAME = "faker-ecom-pipeline"

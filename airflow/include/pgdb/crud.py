@@ -1,5 +1,5 @@
 
-from sqlalchemy import Table, text
+from sqlalchemy import Table, text, select, delete
 from sqlalchemy.exc import SQLAlchemyError
 
 from airflow.exceptions import AirflowException
@@ -114,3 +114,53 @@ def table_select_where_match(
 
 
 
+def table_select_custom_sql( sql: str, engine= engine ):
+    try:
+        with engine.connect() as conn:
+            result = conn.execute(text(sql)).mappings()
+
+        result_to_return = [ dict(row) for row in result]
+        return result_to_return
+
+    except Exception as e:
+        raise AirflowException(f"Failed to run custom sql: {e}") from e
+
+
+
+def select_single_col_values(
+        table_name: str, 
+        column_name: str, 
+        engine = engine, 
+        meta_data = metadata
+    ) -> list[Any]:
+    try:
+        table_obj = Table(table_name, meta_data, autoload_with=engine)
+
+        if column_name not in table_obj.c:
+            raise AirflowException(f"Column '{column_name}' does not exist")
+
+        stmt = select(table_obj.c[column_name])
+
+        with engine.connect() as conn:
+            result = conn.execute(stmt)
+            result_to_return = result.scalars().all()
+        print(result_to_return)
+        return result_to_return
+
+    except Exception as e:
+        raise AirflowException(f"Failed to retrive column '{column_name}' data from table '{table_name}': {e}") from e
+
+
+
+
+# --- DELETE ---
+
+def table_delete_all(table_name: str, engine=engine, meta_data = metadata):
+    try:
+        table_obj= Table(table_name, meta_data, autoload_with= engine)
+
+        with engine.begin() as conn:
+            stmt = delete(table_obj)
+            conn.execute(stmt)
+    except Exception as e:
+        raise AirflowException(f"Failed to delete all from table '{table_name}'.") from e

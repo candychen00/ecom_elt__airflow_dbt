@@ -29,3 +29,17 @@ customers = Table(
     Column("updated_at", String, nullable=False),
     Column("batch_id", String, nullable=False),
 )
+
+
+orders = Table(
+    "orders",
+    metadata,
+    Column("order_id", String, primary_key=True),
+    Column("customer_id", String, nullable=False),
+    Column("product_id", Integer, nullable=False),
+    Column("quantity", Integer, nullable=False),
+    Column("ordered_at", String, nullable=False),
+    Column("created_at", String, nullable=False),
+    Column("updated_at", String, nullable=False),
+    Column("batch_id", String, nullable=False)
+)
