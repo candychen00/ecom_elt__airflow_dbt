@@ -1,0 +1,74 @@
+name: Deploy Airflow
+
+on:
+  push:
+    branches: [dev]
+
+# A newer push to dev replaces a run that is still in progress
+concurrency:
+  group: deploy-airflow
+  cancel-in-progress: true
+
+permissions:
+  contents: write # needed to push to main
+
+jobs:
+  test-and-promote:
+    runs-on: ubuntu-latest # Docker and Docker Compose are preinstalled
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: airflow
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history, so main can be fast-forwarded
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Check Docker
+        run: |
+          docker version
+          docker compose version
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      # .env is git-ignored, so create a throwaway one. The tests call no
+      # external services, so the API and GCP values are placeholders.
+      - name: Create .env
+        run: |
+          cat > .env <<EOF
+          AIRFLOW_UID=$(id -u)
+          FERNET_KEY=$(openssl rand -base64 32 | tr '+/' '-_')
+          AIRFLOW__API_AUTH__JWT_SECRET=$(openssl rand -hex 32)
+          API_URL_BASE=http://localhost
+          API_URL_HEADERS={}
+          GCP_KEY_PATH=/opt/airflow/env/gcp-sa.json
+          GCP_PROJECT_ID=ci-placeholder
+          EOF
+
+      - name: Start containers
+        run: docker compose up --build -d
+
+      - name: Run tests
+        env:
+          # pytest runs on the runner, so use the port published by postgres-db
+          ECOM_DB_HOST: localhost
+          ECOM_DB_PORT: "5433"
+        run: uv run --frozen pytest tests
+
+      - name: Show container logs
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=100
+
+      # Pushes the exact commit that was tested. Without --force, this fails
+      # instead of overwriting if main has commits that dev does not.
+      - name: Push dev to main
+        run: git push origin HEAD:refs/heads/main
