@@ -41,11 +41,20 @@ jobs:
       # .env is git-ignored, so create a throwaway one. The tests call no
       # external services, so the API and GCP values are placeholders.
       - name: Create .env
+        env:
+          API_URL_BASE: ${{ secrets.API_URL_BASE }}
+          API_URL_HEADERS: ${{ secrets.API_URL_HEADERS }}
+          GCP_KEY_PATH: ${{ secrets.GCP_KEY_PATH }}
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
         run: |
           cat > .env <<EOF
           FILE_PREFIX=dev
           NUM_CUSTOMERS_TO_LOAD=30
           NUM_ORDER_ITERATIONS=3
+          API_URL_BASE=$API_URL_BASE
+          API_URL_HEADERS='$API_URL_HEADERS'
+          GCP_KEY_PATH=$GCP_KEY_PATH
+          GCP_PROJECT_ID=$GCP_PROJECT_ID
           EOF
 
       - name: Start containers
