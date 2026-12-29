@@ -17,6 +17,9 @@ jobs:
     runs-on: ubuntu-latest # Docker and Docker Compose are preinstalled
     timeout-minutes: 30
 
+    env:
+      RUN_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
+
     defaults:
       run:
         working-directory: airflow
@@ -27,19 +30,21 @@ jobs:
         with:
           fetch-depth: 0 # full history, so main can be fast-forwarded
 
+
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.2
+
 
       - name: Check Docker
         run: |
           docker version
           docker compose version
 
+
       - name: Install dependencies
         run: uv sync --frozen
 
-      # .env is git-ignored, so create a throwaway one. The tests call no
-      # external services, so the API and GCP values are placeholders.
+
       - name: Create .env
         env:
           API_URL_BASE: ${{ secrets.API_URL_BASE }}
@@ -57,8 +62,18 @@ jobs:
           GCP_PROJECT_ID=$GCP_PROJECT_ID
           EOF
 
+
+      - name: Create GCP key
+        env:
+          GCP_KEY_JSON: ${{ secrets.GCP_KEY_JSON }}
+        run: |
+          mkdir -p env
+          printf '%s' "$GCP_KEY_JSON" > env/<key-file-name>.json
+
+
       - name: Start containers
         run: docker compose up --build -d
+
 
       - name: Run tests
         env:
@@ -67,11 +82,6 @@ jobs:
           ECOM_DB_PORT: "5433"
         run: uv run --frozen pytest tests
 
-      - name: Show container logs
-        if: failure()
-        run: |
-          docker compose ps -a
-          docker compose logs --tail=100
 
       - name: Run dag tests
         run: |
@@ -84,10 +94,35 @@ jobs:
           sleep 3
           docker compose exec -T airflow-scheduler airflow dags unpause load_all
           sleep 10
-          docker compose exec -T airflow-scheduler airflow dags trigger load_all
+          docker compose exec -T airflow-scheduler airflow dags trigger load_all --run-id "$RUN_ID"
 
-      # Pushes the exact commit that was tested. Without --force, this fails
-      # instead of overwriting if main has commits that dev does not.
+
+      - name: Wait for load_all to succeed
+        timeout-minutes: 15
+        run: |
+          query() {
+            docker compose exec -T postgres psql -U airflow -d airflow -tAc "$1"
+          }
+          while true; do
+            state=$(query "SELECT state FROM dag_run WHERE dag_id = 'load_all' AND run_id = '$RUN_ID'")
+            echo "load_all: ${state:-not found}"
+            case "$state" in
+              success) exit 0 ;;
+              failed)
+                query "SELECT dag_id, task_id, state FROM task_instance ORDER BY dag_id, task_id"
+                exit 1 ;;
+            esac
+            sleep 10
+          done
+
+
+      - name: Show container logs
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=100
+
+
       - name: Push dev to main
         run: git push origin HEAD:refs/heads/main
 
