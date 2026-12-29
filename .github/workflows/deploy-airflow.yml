@@ -66,6 +66,7 @@ jobs:
 
       - name: Run dag tests
         run: |
+          docker compose exec -T airflow-scheduler airflow dags reserialize
           uv run docker compose exec airflow-scheduler airflow dags trigger load_all
 
       # Pushes the exact commit that was tested. Without --force, this fails
