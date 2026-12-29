@@ -68,7 +68,7 @@ jobs:
           GCP_KEY_JSON: ${{ secrets.GCP_KEY_JSON }}
         run: |
           mkdir -p env
-          printf '%s' "$GCP_KEY_JSON" > env/<key-file-name>.json
+          printf '%s' "$GCP_KEY_JSON" > env/gcp-sa.json
 
 
       - name: Start containers
