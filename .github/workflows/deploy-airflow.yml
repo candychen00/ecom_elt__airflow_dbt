@@ -43,14 +43,9 @@ jobs:
       - name: Create .env
         run: |
           cat > .env <<EOF
-          AIRFLOW_UID=$(id -u)
-          FERNET_KEY=$(openssl rand -base64 32 | tr '+/' '-_')
-          AIRFLOW__API_AUTH__JWT_SECRET=$(openssl rand -hex 32)
-          API_URL_BASE=http://localhost
-          API_URL_HEADERS={}
-          GCP_KEY_PATH=/opt/airflow/env/gcp-sa.json
-          GCP_PROJECT_ID=ci-placeholder
-          NUM_CUSTOMERS_TO_LOAD=3
+          FILE_PREFIX=dev
+          NUM_CUSTOMERS_TO_LOAD=30
+          NUM_ORDER_ITERATIONS=3
           EOF
 
       - name: Start containers
@@ -68,6 +63,10 @@ jobs:
         run: |
           docker compose ps -a
           docker compose logs --tail=100
+
+      - name: Run dag tests
+        run: |
+          uv run docker compose exec airflow-scheduler airflow dags trigger load_all
 
       # Pushes the exact commit that was tested. Without --force, this fails
       # instead of overwriting if main has commits that dev does not.

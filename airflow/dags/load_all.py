@@ -11,28 +11,28 @@ def load_all():
     def start():
         print("start")
 
-    trigger_b = TriggerDagRunOperator(
-        task_id="trigger_dag_load_product",
-        trigger_dag_id="load_product",
+    prod = TriggerDagRunOperator(
+        task_id="trigger_dag_load_products",
+        trigger_dag_id="load_products",
         wait_for_completion=True,
         poke_interval=30,
     )
 
-    trigger_c = TriggerDagRunOperator(
+    cust = TriggerDagRunOperator(
         task_id="trigger_dag_load_customers",
         trigger_dag_id="load_customers",
         wait_for_completion=True,
         poke_interval=30,
     )
 
-    trigger_d = TriggerDagRunOperator(
+    ord = TriggerDagRunOperator(
         task_id="trigger_dag_load_orders",
-        trigger_dag_id="dag_load_orders",
+        trigger_dag_id="load_orders",
         wait_for_completion=True,
         poke_interval=30,
     )
 
-    start() >> trigger_b >> trigger_c >> trigger_d
+    start() >> prod >> cust >> ord
 
 
 load_all()
