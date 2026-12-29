@@ -8,7 +8,8 @@ import json
 from dotenv import load_dotenv
 load_dotenv()
 from pprint import pprint
-from datetime import timedelta
+from datetime import timedelta, datetime
+from zoneinfo import ZoneInfo
 import pandas as pd
 
 from include.api import schema, api_fn
@@ -25,7 +26,8 @@ API_URL_HEADERS = json.loads( str(os.getenv("API_URL_HEADERS")) )
 PARQUET_OUTPUT_PATH = "/tmp/products.parquet"
 
 GCS_BUCKET_NAME = "faker-ecom-pipeline"
-GCS_PRODUCT_FILE_PATH = "products/products.parquet"
+FILE_PREFIX = os.getenv( "FILE_PREFIX", "prod")
+GCS_PRODUCT_FILE_PATH = f"{FILE_PREFIX}/products/products.parquet"
 
 
 
@@ -48,8 +50,12 @@ def load_products():
         url = f"{API_URL_BASE}/airflow_pj/product_list"
         data = api_fn.get_api_data(url, API_URL_HEADERS)
 
-        pprint(data)
-        return data
+        df = pd.DataFrame(data)
+        df["created_at"] = datetime.now(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%dT%H:%M:%S")
+        data_to_return = df.to_dict(orient="records")
+
+        pprint(data_to_return)
+        return data_to_return
 
 
 
@@ -118,7 +124,7 @@ def load_products():
         source_objects= GCS_PRODUCT_FILE_PATH,
         source_format= "PARQUET",
         # bq
-        destination_project_dataset_table= "airflow_pj_dataset_raw.raw_products",
+        destination_project_dataset_table= f"airflow_pj_dataset_raw.{FILE_PREFIX}_raw_products",
         write_disposition="WRITE_TRUNCATE",
         create_disposition="CREATE_IF_NEEDED",
     )

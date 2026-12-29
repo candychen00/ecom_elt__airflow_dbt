@@ -14,6 +14,7 @@ products = Table(
     Column( "fruit",  String, nullable=False),
     Column( "category",  String, nullable=False),
     Column( "price",  Numeric(10,2), nullable=False),
+    Column( "created_at",  String, nullable=False),
 )
 
 

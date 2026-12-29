@@ -156,6 +156,7 @@ def select_single_col_values(
 # --- DELETE ---
 
 def table_delete_all(table_name: str, engine=engine, meta_data = metadata):
+    """Delete all rows from a table."""
     try:
         table_obj= Table(table_name, meta_data, autoload_with= engine)
 

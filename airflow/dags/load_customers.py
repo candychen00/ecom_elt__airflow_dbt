@@ -19,13 +19,17 @@ from include.pgdb import crud
 
 
 
+
+NUM_CUSTOMERS_TO_LOAD = os.getenv("NUM_CUSTOMERS_TO_LOAD", 10)
+
 API_URL_BASE = os.getenv("API_URL_BASE")
 API_URL_HEADERS = json.loads( str(os.getenv("API_URL_HEADERS")) )
 
 PARQUET_OUTPUT_PATH = "/tmp/customers.parquet"
 
 GCS_BUCKET_NAME = "faker-ecom-pipeline"
-GCS_CUST_FILE_PATH = "customers/customers.parquet"
+FILE_PREFIX = os.getenv( "FILE_PREFIX", "prod")
+
 
 
 
@@ -50,7 +54,7 @@ def load_customers():
         run_time = ctx["logical_date"].in_timezone("Asia/Taipei").strftime("%Y-%m-%d %H:%M:%S")
         print(f"run_time = {run_time}")
 
-        num = 50
+        num = NUM_CUSTOMERS_TO_LOAD
         url = f"{API_URL_BASE}/airflow_pj/fake_customers?num={num}"
         result = api_fn.get_api_data(url, API_URL_HEADERS)
 
@@ -82,8 +86,8 @@ def load_customers():
     @task
     def save_to_pgdb(payload: api_fn.ApiValidationResult):
 
-        # crud.drop_table_if_exists("customers") # to delete
         crud.create_table_if_not_exists()
+        crud.table_delete_all("customers")
         crud.table_bulk_insert("customers", payload["valid_list"])
 
 
@@ -113,11 +117,13 @@ def load_customers():
 
 
     GCS_CUST_FILE_PATH = (
-        "customers/"
-        "date={{ logical_date.in_timezone('Asia/Taipei').strftime('%Y-%m-%d') }}/"
-        "batch_id={{ ti.xcom_pull(task_ids='get_api_customers', key='batch_id') }}"
-        "_{{ logical_date.in_timezone('Asia/Taipei').strftime('%Y-%m-%dT%H%M%S') }}.parquet"
+        f"{FILE_PREFIX}"
+        "/customers"
+        "/date={{ logical_date.in_timezone('Asia/Taipei').strftime('%Y-%m-%d') }}"
+        "/batch_id={{ ti.xcom_pull(task_ids='get_api_customers', key='batch_id') }}"
+            "_{{ logical_date.in_timezone('Asia/Taipei').strftime('%Y-%m-%dT%H%M%S') }}.parquet"
     )
+
 
     upload_gcs = LocalFilesystemToGCSOperator(
         task_id= "upload_gcs",
@@ -139,7 +145,7 @@ def load_customers():
         source_objects= GCS_CUST_FILE_PATH,
         source_format= "PARQUET",
         # bq
-        destination_project_dataset_table= "airflow_pj_dataset_raw.raw_customers",
+        destination_project_dataset_table= f"airflow_pj_dataset_raw.{FILE_PREFIX}_raw_customers",
         create_disposition='CREATE_IF_NEEDED',
         write_disposition='WRITE_APPEND',
     )

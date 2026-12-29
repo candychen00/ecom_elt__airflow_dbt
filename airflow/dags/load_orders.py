@@ -13,20 +13,31 @@ import random
 from faker import Faker
 from datetime import date
 import pandas as pd
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
 from include.pgdb import crud
 
 
 
 
+
+
+NUM_ORDER_ITERATIONS = int( os.getenv("NUM_ORDER_ITERATIONS", 10) )
+
+fake = Faker("en_US")
+
 LOCAL_PARQUET_FILE_PATH = "/tmp/orders.parquet"
+
+FILE_PREFIX = os.getenv( "FILE_PREFIX", "prod")
 
 bq_hook = BigQueryHook(
     gcp_conn_id="google_cloud_default",
     use_legacy_sql= False,
     location= "us-east1"
 )
-fake = Faker("en_US")
+
 
 
 
@@ -40,8 +51,8 @@ def load_orders():
 
     @task
     def set_iterations() -> list[int]:
-        times = 10
-        return list(range(times))
+        return list(range(NUM_ORDER_ITERATIONS))
+
 
     @task
     def get_batch_id() -> str:
@@ -68,9 +79,9 @@ def load_orders():
         @task
         def get_customer() -> dict:
 
-            sql= """
+            sql= f"""
             SELECT *
-            FROM `airflow_pj_dataset_raw.raw_customers`
+            FROM `airflow_pj_dataset_raw.{FILE_PREFIX}_raw_customers`
             ORDER BY RAND()
             LIMIT 1;
             """
@@ -143,7 +154,8 @@ def load_orders():
 
 
     GCS_FILE_PATH = (
-        "orders"
+        f"{FILE_PREFIX}"
+        "/orders"
         "/date={{ logical_date.in_timezone('Asia/Taipei').strftime('%Y-%m-%d') }}"
         "/orders_{{ ti.xcom_pull(task_ids='get_batch_id') }}.parquet"
     )
@@ -168,7 +180,7 @@ def load_orders():
         source_objects = GCS_FILE_PATH,
         source_format = "PARQUET",
         # bq
-        destination_project_dataset_table = "airflow_pj_dataset_raw.raw_orders",
+        destination_project_dataset_table = f"airflow_pj_dataset_raw.{FILE_PREFIX}_raw_orders",
         create_disposition='CREATE_IF_NEEDED',
         write_disposition='WRITE_APPEND',
     )

@@ -50,6 +50,7 @@ jobs:
           API_URL_HEADERS={}
           GCP_KEY_PATH=/opt/airflow/env/gcp-sa.json
           GCP_PROJECT_ID=ci-placeholder
+          NUM_CUSTOMERS_TO_LOAD=3
           EOF
 
       - name: Start containers
