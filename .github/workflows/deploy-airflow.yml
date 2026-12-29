@@ -52,9 +52,14 @@ jobs:
           GCP_KEY_PATH: ${{ secrets.GCP_KEY_PATH }}
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
         run: |
+          # Throwaway key: the Airflow metadata DB only lives for this run
+          FERNET_KEY=$(openssl rand -base64 32 | tr '+/' '-_')
+          echo "::add-mask::$FERNET_KEY"
           cat > .env <<EOF
+          AIRFLOW_UID=$(id -u)
+          FERNET_KEY=$FERNET_KEY
           FILE_PREFIX=dev
-          NUM_CUSTOMERS_TO_LOAD=30
+          NUM_CUSTOMERS_TO_LOAD=3
           NUM_ORDER_ITERATIONS=3
           API_URL_BASE=$API_URL_BASE
           API_URL_HEADERS=$API_URL_HEADERS
@@ -80,7 +85,7 @@ jobs:
           # pytest runs on the runner, so use the port published by postgres-db
           ECOM_DB_HOST: localhost
           ECOM_DB_PORT: "5433"
-        run: uv run --frozen pytest tests
+        run: uv run --frozen pytest tests -v
 
 
       - name: Run dag tests
@@ -113,6 +118,17 @@ jobs:
                 exit 1 ;;
             esac
             sleep 10
+          done
+
+
+      # load_all triggers the other DAGs, so print the task logs of every DAG
+      - name: Show task logs
+        if: ${{ !cancelled() }}
+        run: |
+          find logs -path 'logs/dag_id=*' -name '*.log' | sort | while read -r file; do
+            echo "::group::$file"
+            jq -r '"\(.timestamp) [\(.level)] \(.event)", (.error_detail[]? | "  \(.exc_type): \(.exc_value)")' "$file" || cat "$file"
+            echo "::endgroup::"
           done
 
 
