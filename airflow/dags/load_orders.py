@@ -30,13 +30,14 @@ fake = Faker("en_US")
 
 LOCAL_PARQUET_FILE_PATH = "/tmp/orders.parquet"
 
-FILE_PREFIX = os.getenv( "FILE_PREFIX", "prod")
-
 bq_hook = BigQueryHook(
     gcp_conn_id="google_cloud_default",
     use_legacy_sql= False,
     location= "us-east1"
 )
+
+FILE_PREFIX = os.getenv( "FILE_PREFIX", "prod")
+BQ_DATASET_NAME = os.getenv( "BQ_DATASET_NAME", "ecom_elt__PROD__airflow_raw")
 
 
 
@@ -180,7 +181,7 @@ def load_orders():
         source_objects = GCS_FILE_PATH,
         source_format = "PARQUET",
         # bq
-        destination_project_dataset_table = f"airflow_pj_dataset_raw.{FILE_PREFIX}_raw_orders",
+        destination_project_dataset_table = f"{BQ_DATASET_NAME}.raw_orders",
         create_disposition='CREATE_IF_NEEDED',
         write_disposition='WRITE_APPEND',
     )

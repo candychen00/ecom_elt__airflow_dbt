@@ -28,7 +28,7 @@ PARQUET_OUTPUT_PATH = "/tmp/products.parquet"
 GCS_BUCKET_NAME = "faker-ecom-pipeline"
 FILE_PREFIX = os.getenv( "FILE_PREFIX", "prod")
 GCS_PRODUCT_FILE_PATH = f"{FILE_PREFIX}/products/products.parquet"
-
+BQ_DATASET_NAME = os.getenv( "BQ_DATASET_NAME", "ecom_elt__PROD__airflow_raw")
 
 
 
@@ -124,7 +124,7 @@ def load_products():
         source_objects= GCS_PRODUCT_FILE_PATH,
         source_format= "PARQUET",
         # bq
-        destination_project_dataset_table= f"airflow_pj_dataset_raw.{FILE_PREFIX}_raw_products",
+        destination_project_dataset_table= f"{BQ_DATASET_NAME}.raw_products",
         write_disposition="WRITE_TRUNCATE",
         create_disposition="CREATE_IF_NEEDED",
     )

@@ -27,8 +27,9 @@ API_URL_HEADERS = json.loads( str(os.getenv("API_URL_HEADERS")) )
 
 PARQUET_OUTPUT_PATH = "/tmp/customers.parquet"
 
-GCS_BUCKET_NAME = "faker-ecom-pipeline"
 FILE_PREFIX = os.getenv( "FILE_PREFIX", "prod")
+GCS_BUCKET_NAME = "faker-ecom-pipeline"
+BQ_DATASET_NAME = os.getenv( "BQ_DATASET_NAME", "ecom_elt__PROD__airflow_raw")
 
 
 
@@ -145,7 +146,7 @@ def load_customers():
         source_objects= GCS_CUST_FILE_PATH,
         source_format= "PARQUET",
         # bq
-        destination_project_dataset_table= f"airflow_pj_dataset_raw.{FILE_PREFIX}_raw_customers",
+        destination_project_dataset_table= f"{BQ_DATASET_NAME}.raw_customers",
         create_disposition='CREATE_IF_NEEDED',
         write_disposition='WRITE_APPEND',
     )
