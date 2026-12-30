@@ -24,7 +24,7 @@ from include.pgdb import crud
 
 
 
-NUM_ORDER_ITERATIONS = int( os.getenv("NUM_ORDER_ITERATIONS", 10) )
+NUM_ORDER_ITERATIONS = int( os.getenv("NUM_ORDER_ITERATIONS", 5) )
 
 fake = Faker("en_US")
 
@@ -82,7 +82,7 @@ def load_orders():
 
             sql= f"""
             SELECT *
-            FROM `airflow_pj_dataset_raw.{FILE_PREFIX}_raw_customers`
+            FROM `{BQ_DATASET_NAME}.raw_customers`
             ORDER BY RAND()
             LIMIT 1;
             """
