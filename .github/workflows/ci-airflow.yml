@@ -3,6 +3,9 @@ name: Deploy Airflow
 on:
   push:
     branches: [dev]
+    paths:
+      - "airflow/**"
+  workflow_dispatch: # manual run from the Actions tab
 
 # A newer push to dev replaces a run that is still in progress
 concurrency:
@@ -13,7 +16,7 @@ permissions:
   contents: write # needed to push to main
 
 jobs:
-  test-and-promote:
+  test-airflow:
     runs-on: ubuntu-latest # Docker and Docker Compose are preinstalled
     timeout-minutes: 30
 
@@ -121,7 +124,6 @@ jobs:
           done
 
 
-      # load_all triggers the other DAGs, so print the task logs of every DAG
       - name: Show task logs
         if: ${{ !cancelled() }}
         run: |
@@ -140,6 +142,7 @@ jobs:
 
 
       - name: Push dev to main
+        if: github.ref == 'refs/heads/dev' # a manual run can start from any branch
         run: git push origin HEAD:refs/heads/main
 
 

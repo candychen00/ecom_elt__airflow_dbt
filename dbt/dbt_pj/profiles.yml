@@ -1,0 +1,23 @@
+dbt_pj:  # Profile name (matches dbt_project.yml)
+  target: dev  # Default target to use
+  outputs:
+    dev: # Development environment
+      type: bigquery # Required: snowflake, bigquery, databricks, redshift, postgres, etc
+      # Connection identifiers (placeholder examples, see adapter-specific pages for supported configs)
+      method: service-account
+      keyfile: ../env/gcp-sa.json
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: airflow_pj_dataset_raw
+      location: "{{ env_var('GCP_LOCATION') }}"
+      threads: 1
+
+
+    prod: # Development environment
+      type: bigquery # Required: snowflake, bigquery, databricks, redshift, postgres, etc
+      # Connection identifiers (placeholder examples, see adapter-specific pages for supported configs)
+      method: service-account
+      keyfile: ../env/gcp-sa.json
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: airflow_pj_dataset_raw_prod
+      location: "{{ env_var('GCP_LOCATION') }}"
+      threads: 1

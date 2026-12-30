@@ -1,0 +1,57 @@
+name: Test dbt
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - "dbt/**"
+  workflow_dispatch: # manual run from the Actions tab
+
+# A newer push to the same branch replaces a run that is still in progress
+concurrency:
+  group: test-dbt-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-dbt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      GCP_LOCATION: ${{ secrets.GCP_LOCATION }}
+
+    defaults:
+      run:
+        working-directory: dbt/dbt_pj # profiles.yml is here, and its keyfile path is relative to it
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+
+      - name: Create GCP key
+        env:
+          GCP_KEY_JSON: ${{ secrets.GCP_KEY_JSON }}
+        run: |
+          mkdir -p ../env
+          printf '%s' "$GCP_KEY_JSON" > ../env/gcp-sa.json
+
+
+      - name: Check BigQuery connection
+        run: uv run --frozen dbt debug --target dev
+
+
+      # - name: Build and test models
+      #   run: uv run --frozen dbt build --target dev

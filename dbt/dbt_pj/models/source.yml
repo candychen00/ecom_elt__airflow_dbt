@@ -1,0 +1,16 @@
+
+sources:
+  - name: dev_raw   # 在 source() 裡引用的名稱
+    schema: airflow_pj_dataset_raw  # dataset
+
+    tables:
+      - name: products # alias name
+        identifier: dev_raw_products # real table name
+
+      - name: customers
+        identifier: dev_raw_customers
+
+      - name: orders
+        identifier: dev_raw_orders
+
+
