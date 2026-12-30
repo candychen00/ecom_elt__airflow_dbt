@@ -1,16 +1,17 @@
 
 sources:
-  - name: dev_raw   # 在 source() 裡引用的名稱
-    schema: airflow_pj_dataset_raw  # dataset
+sources:
+  - name: raw   # 在 source() 裡引用的名稱
+    schema: "{{ 'ecom_elt__PROD__airflow_raw' if target.name == 'prod' else 'ecom_elt__DEV__airflow_raw' }}"  # dataset
 
     tables:
       - name: products # alias name
-        identifier: dev_raw_products # real table name
+        identifier: raw_products # real table name
 
       - name: customers
-        identifier: dev_raw_customers
+        identifier: raw_customers
 
       - name: orders
-        identifier: dev_raw_orders
+        identifier: raw_orders
 
 

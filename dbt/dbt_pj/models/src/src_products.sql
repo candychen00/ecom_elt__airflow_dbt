@@ -6,6 +6,6 @@ select
     concat( fruit, " ", category ) as product_name,
     price
 
-from {{ source('dev_raw', 'products') }}
+from {{ source('raw', 'products') }}
 
 order by product_id asc

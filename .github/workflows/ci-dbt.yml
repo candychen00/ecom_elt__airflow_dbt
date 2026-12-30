@@ -1,10 +1,10 @@
 name: Test dbt
 
 on:
-  push:
+  workflow_run: # starts when the Airflow workflow finishes on dev
+    workflows: ["Deploy Airflow"] # must match the name in ci-airflow.yml
+    types: [completed]
     branches: [dev]
-    paths:
-      - "dbt/**"
   workflow_dispatch: # manual run from the Actions tab
 
 # A newer push to the same branch replaces a run that is still in progress
@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   test-dbt:
+    # "completed" includes failed and cancelled runs, so only continue on success
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -31,6 +33,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # The commit Airflow was tested on (empty on a manual run, which uses the selected branch)
+          ref: ${{ github.event.workflow_run.head_sha }}
 
 
       - name: Install uv

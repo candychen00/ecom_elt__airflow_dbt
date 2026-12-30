@@ -1,3 +1,3 @@
 
 select *
-from {{ source('dev_raw', 'customers') }}
+from {{ source('raw', 'customers') }}

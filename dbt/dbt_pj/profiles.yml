@@ -7,7 +7,7 @@ dbt_pj:  # Profile name (matches dbt_project.yml)
       method: service-account
       keyfile: ../env/gcp-sa.json
       project: "{{ env_var('GCP_PROJECT_ID') }}"
-      dataset: airflow_pj_dataset_raw
+      dataset: ecom_elt__DEV__dbt
       location: "{{ env_var('GCP_LOCATION') }}"
       threads: 1
 
@@ -18,6 +18,6 @@ dbt_pj:  # Profile name (matches dbt_project.yml)
       method: service-account
       keyfile: ../env/gcp-sa.json
       project: "{{ env_var('GCP_PROJECT_ID') }}"
-      dataset: airflow_pj_dataset_raw_prod
+      dataset: ecom_elt__PROD__dbt
       location: "{{ env_var('GCP_LOCATION') }}"
       threads: 1
