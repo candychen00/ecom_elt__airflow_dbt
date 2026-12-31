@@ -1,11 +1,6 @@
 
 select
-    product_id,
-    fruit as product_fruit,
-    category as product_category,
-    concat( fruit, " ", category ) as product_name,
-    price
+    {{ dbt_utils.generate_surrogate_key(['fruit', 'category', 'price', 'product_id']) }} as p_sk,
+    *
 
 from {{ source('raw', 'products') }}
-
-order by product_id asc

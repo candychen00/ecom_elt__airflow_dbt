@@ -31,6 +31,12 @@ clean-targets:         # directories to be removed by `dbt clean`
 # files using the `{{ config(...) }}` macro.
 models:
   dbt_pj:
-    +materialized: view
+    +materialized: table
     src:
+      +materialized: table
+    dim:
+      +materialized: table
+    fct:
+      +materialized: table
+    mart:
       +materialized: table

@@ -1,0 +1,44 @@
+
+unit_tests:
+
+  - name: test_dedup_products
+    model: int_products
+    given:
+      - input: ref('src_products')
+        format: dict
+        rows:
+          - {p_sk: "48a05ee0c855f7b8334eb3cd285eb507", product_id: 37, fruit: "Pineapple", price: 16.12, category: "Dried Snacks", created_at: "2026-12-30T17:07:58"}
+          - {p_sk: "48a05ee0c855f7b8334eb3cd285eb507", product_id: 37, fruit: "Pineapple", price: 16.12, category: "Dried Snacks", created_at: "2026-12-30T17:07:58"}
+          - {p_sk: "48a05ee0c855f7b8334eb3cd285eb508", product_id: 37, fruit: "Apple", price: 16.12, category: "Dried Snacks", created_at: "2026-12-30T17:07:58"}
+    expect:
+      format: dict
+      rows:
+        - {p_sk: "48a05ee0c855f7b8334eb3cd285eb507", product_id: 37, fruit: "Pineapple", price: 16.12, category: "Dried Snacks", created_at: "2026-12-30T17:07:58"}
+
+  - name: test_dedup_customers
+    model: int_customers
+    given:
+      - input: ref('src_customers')
+        format: dict
+        rows:
+          - {c_sk: "81139fe8f60cbe0b67c6b4ea4a3cec57", name: "Ruby Lane", email: "email@gmail.com", state: "Washington", batch_id: "e324b1ed-824a-410e-a9e3-8f7a784643a6", created_at: "2026-12-30 17:02:13", updated_at: "2026-12-30 17:02:13", customer_id: "76ac6f30-6dc1-4e21-9e96-cddb8739e5a6", signup_date: "2026-10-10"  }
+          - {c_sk: "81139fe8f60cbe0b67c6b4ea4a3cec57", name: "Ruby Lane", email: "email@gmail.com", state: "Washington", batch_id: "e324b1ed-824a-410e-a9e3-8f7a784643a6", created_at: "2026-12-30 17:02:13", updated_at: "2026-12-30 17:02:13", customer_id: "76ac6f30-6dc1-4e21-9e96-cddb8739e5a6", signup_date: "2026-10-10"  }
+    expect:
+      format: dict
+      rows:
+        - {c_sk: "81139fe8f60cbe0b67c6b4ea4a3cec57", name: "Ruby Lane", email: "email@gmail.com", state: "Washington", batch_id: "e324b1ed-824a-410e-a9e3-8f7a784643a6", created_at: "2026-12-30 17:02:13", updated_at: "2026-12-30 17:02:13", customer_id: "76ac6f30-6dc1-4e21-9e96-cddb8739e5a6", signup_date: "2026-10-10"  }
+
+
+  - name: test_dedup_orders
+    model: int_orders
+    given: 
+      - input: ref('src_orders')
+        format: dict
+        rows:
+          - { o_sk: "2a823d0e291fda0d269404dc221f53b9", batch_id: "45c36b43-619d-4726-9c38-e4809796882b", order_id: "6ca3db17-583d-4505-8974-b70f5a22cb15", quantity: 3, created_at: "2026-06-29 23:43:41", ordered_at: "2026-06-29 23:43:41", product_id: 1, updated_at: "2026-06-29 23:43:41", customer_id: "30fc170c-16f4-45d5-80eb-2ff1eb7e0d46" }
+          - { o_sk: "2a823d0e291fda0d269404dc221f53b9", batch_id: "45c36b43-619d-4726-9c38-e4809796882b", order_id: "6ca3db17-583d-4505-8974-b70f5a22cb15", quantity: 3, created_at: "2026-06-29 23:43:41", ordered_at: "2026-06-29 23:43:41", product_id: 1, updated_at: "2026-06-29 23:43:41", customer_id: "30fc170c-16f4-45d5-80eb-2ff1eb7e0d46" }
+          - { o_sk: "2a823d0e291fda0d269404dc221f53b9", batch_id: "45c36b43-619d-4726-9c38-e4809796882b", order_id: "6ca3db17-583d-4505-8974-b70f5a22cb15", quantity: 3, created_at: "2026-06-29 23:43:41", ordered_at: "2026-06-29 23:43:41", product_id: 1, updated_at: "2026-06-29 23:43:41", customer_id: "30fc170c-16f4-45d5-80eb-2ff1eb7e0d46" }
+    expect:
+      format: dict
+      rows:
+        - { o_sk: "2a823d0e291fda0d269404dc221f53b9", batch_id: "45c36b43-619d-4726-9c38-e4809796882b", order_id: "6ca3db17-583d-4505-8974-b70f5a22cb15", quantity: 3, created_at: "2026-06-29 23:43:41", ordered_at: "2026-06-29 23:43:41", product_id: 1, updated_at: "2026-06-29 23:43:41", customer_id: "30fc170c-16f4-45d5-80eb-2ff1eb7e0d46" }

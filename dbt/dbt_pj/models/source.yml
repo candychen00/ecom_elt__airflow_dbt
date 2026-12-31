@@ -1,6 +1,5 @@
 
 sources:
-sources:
   - name: raw   # 在 source() 裡引用的名稱
     schema: "{{ 'ecom_elt__PROD__airflow_raw' if target.name == 'prod' else 'ecom_elt__DEV__airflow_raw' }}"  # dataset
 

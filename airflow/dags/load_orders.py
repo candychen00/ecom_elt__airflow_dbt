@@ -24,7 +24,7 @@ from include.pgdb import crud
 
 
 
-NUM_ORDER_ITERATIONS = int( os.getenv("NUM_ORDER_ITERATIONS", 5) )
+NUM_ORDER_ITERATIONS = int( os.getenv("NUM_ORDER_ITERATIONS", 30) )
 
 fake = Faker("en_US")
 
@@ -98,12 +98,15 @@ def load_orders():
             batch_id = ctx["ti"].xcom_pull(task_ids="get_batch_id")
             prod_ids = ctx["ti"].xcom_pull(task_ids="get_all_prod_ids")
 
+            run_time = ctx["logical_date"].in_timezone("Asia/Taipei").strftime("%Y-%m-%d %H:%M:%S")
+
             orders = []
             rand_rows = random.randint(1,5)
 
             for _ in range(rand_rows):
 
                 cust_signup_date = customer["signup_date"]
+
                 order_at = fake.date_time_between(
                     start_date= date.fromisoformat(cust_signup_date), 
                     end_date= date(2026,6,30)
@@ -116,8 +119,8 @@ def load_orders():
                     "product_id": random.choice(prod_ids),
                     "quantity": random.randint(1,20),
                     "ordered_at": order_at,
-                    "created_at": order_at,
-                    "updated_at": order_at,
+                    "created_at": run_time,
+                    "updated_at": run_time,
                 })
             
             pprint(orders)

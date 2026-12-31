@@ -1,0 +1,279 @@
+
+models:
+
+  - name: dim_products
+    config:
+      contract:
+        enforced: true
+
+    columns:
+      - name: p_sk
+        data_type: STRING
+        data_tests:
+          - not_null
+          - unique
+
+      - name: product_id
+        data_type: INT64
+        data_tests:
+          - not_null
+          - unique
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 39
+                inclusive: true
+
+      - name: product_fruit
+        data_type: STRING
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Apple", "Banana", "Orange", "Strawberry", "Mango", "Blueberry", "Peach", "Pineapple"]
+
+      - name: product_category
+        data_type: STRING
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Juice", "Jam", "Dried Snacks", "Smoothie", "Gummies"]
+
+      - name: product_name
+        data_type: STRING
+        data_tests:
+          - not_null
+          - string_concat:
+              arguments:
+                col_a: product_fruit
+                col_b: product_category
+
+      - name: product_price
+        data_type: NUMERIC(10,2)
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+
+      - name: created_at
+        data_type: DATETIME
+        data_tests:
+          - not_null
+
+
+
+
+
+
+
+  - name: dim_customers
+    config:
+      contract:
+        enforced: true
+
+    columns:
+      - name: c_sk
+        data_type: STRING
+        data_tests:
+          - unique
+          - not_null
+
+      - name: customer_id
+        data_type: STRING
+        data_tests:
+          - unique
+          - not_null
+
+      - name: full_name
+        data_type: STRING
+        data_tests:
+          - not_null
+          - string_concat:
+              arguments:
+                col_a: first_name
+                col_b: last_name
+          - dbt_expectations.expect_column_values_to_match_regex:
+              arguments:
+                regex: '^[A-Z]+[a-z]+\s[A-Z]+[a-z]+$'
+                is_raw: true
+
+      - name: first_name
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: last_name
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: email
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: state
+        data_type: STRING
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_match_regex:
+              arguments:
+                regex: '^([A-Z]+[a-z]+)(?:\s[A-Z]+[a-z]+)*$'
+                is_raw: true
+
+      - name: signup_date
+        data_type: DATE
+        data_tests:
+          - not_null
+
+      - name: created_at
+        data_type: DATETIME
+        data_tests:
+          - not_null
+
+      - name: updated_at
+        data_type: DATETIME
+        data_tests:
+          - not_null
+
+      - name: batch_id
+        data_type: STRING
+        data_tests:
+          - not_null
+
+
+
+
+
+
+
+  - name: fct_orders
+    config:
+      contract:
+        enforced: true
+
+    columns:
+      - name: order_id
+        data_type: STRING
+        data_tests:
+          - unique
+          - not_null
+
+      - name: ordered_at
+        data_type: DATETIME
+        data_tests:
+          - not_null
+
+      - name: order_date
+        data_type: DATE
+        data_tests:
+          - not_null
+
+      - name: order_month
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: items_sold
+        data_type: INT64
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+
+      - name: order_revenue
+        data_type: NUMERIC(10,2)
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+
+      - name: customer_id
+        data_type: STRING
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+
+      - name: full_name
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: first_name
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: last_name
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: email
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: state
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: signup_date
+        data_type: DATE
+        data_tests:
+          - not_null
+
+      - name: product_id
+        data_type: INT64
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+
+      - name: product_name
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: product_fruit
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: product_category
+        data_type: STRING
+        data_tests:
+          - not_null
+
+      - name: product_price
+        data_type: NUMERIC(10,2)
+        data_tests:
+          - not_null
+
+      - name: created_at
+        data_type: DATETIME
+        data_tests:
+          - not_null
+
+      - name: updated_at
+        data_type: DATETIME
+        data_tests:
+          - not_null
+
+      - name: batch_id
+        data_type: STRING
+        data_tests:
+          - not_null
