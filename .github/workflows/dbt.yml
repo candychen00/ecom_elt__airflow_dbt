@@ -58,6 +58,11 @@ jobs:
         run: uv run --frozen dbt debug --target dev
 
 
+      - name: Dbt deps
+        run: |
+          uv run dbt deps
+
+
       - name: Run dbt
         run: |
           uv run ${{ inputs.dbt_command }}
