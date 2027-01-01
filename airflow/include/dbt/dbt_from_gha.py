@@ -2,7 +2,7 @@
 import requests
 import os
 from dotenv import load_dotenv
-load_dotenv
+load_dotenv()
 
 
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
@@ -20,13 +20,12 @@ GITHUB_HEADERS = {
 
 
 
-def dbt_build(dbt_command: str, batch_id: str | None = None):
+def dbt_build(dbt_command: str):
 
     payload = {
-        "ref": "main",
+        "ref": "dev",
         "inputs": {
-            "dbt_command": dbt_command,
-            "batch_id": batch_id
+            "dbt_command": dbt_command
         }
     }
 

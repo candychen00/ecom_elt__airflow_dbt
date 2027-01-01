@@ -60,5 +60,4 @@ jobs:
 
       - name: Run dbt
         run: |
-          cd dbt_pj
-          ${{ inputs.dbt_command }}
+          uv run --forzen ${{ inputs.dbt_command }}

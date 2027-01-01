@@ -137,7 +137,7 @@ def load_products():
         
 
         dbt_from_gha.dbt_build(
-            dbt_command= "dbt build --select 'tag:products'"
+            dbt_command= "dbt build --select 'tag:products' --target dev"
         )
 
 
