@@ -24,7 +24,7 @@ from include.pgdb import crud
 
 
 
-NUM_ORDER_ITERATIONS = int( os.getenv("NUM_ORDER_ITERATIONS", 30) )
+NUM_ORDER_ITERATIONS = int( os.getenv("NUM_ORDER_ITERATIONS", 1) )
 
 fake = Faker("en_US")
 
