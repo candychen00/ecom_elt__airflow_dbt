@@ -1,4 +1,10 @@
 
+{{
+    config(
+        tags=['products']
+    ) 
+}}
+
 select
 
     p_sk,

@@ -1,4 +1,11 @@
 
+{{
+    config(
+        tags=['orders']
+    ) 
+}}
+
+
 with src as (
 
     select * from {{ ref('src_orders') }}

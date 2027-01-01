@@ -1,4 +1,11 @@
 
+{{
+    config(
+        tags=['orders']
+    ) 
+}}
+
+
 with
 orders as (
 

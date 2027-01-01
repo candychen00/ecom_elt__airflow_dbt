@@ -131,6 +131,24 @@ def load_products():
 
 
 
+    @task.bash
+    def dbt_run():
+        return '''
+        cd /opt/airflow/dbt && 
+        dbt run --select "tag:products"
+        '''
+
+
+
+    @task.bash
+    def dbt_test():
+        return '''
+        cd /opt/airflow/dbt && 
+        dbt test --select "tag:products"
+        '''
+
+
+
     create_table = create_table_if_not_exists()
     api_data = get_api_products()
     upload_pg = load_to_pgdb(api_data)
@@ -139,7 +157,9 @@ def load_products():
     to_parquet = save_as_parquet(velidated_data)
     to_gcs = upload_gcs
     to_bq = upload_bq
+    dbt_run = dbt_run()
+    dbt_test = dbt_test()
 
-    [create_table , api_data] >> upload_pg >> velidated_data >> check_unique >> to_parquet >> to_gcs >> to_bq
+    [create_table , api_data] >> upload_pg >> velidated_data >> check_unique >> to_parquet >> to_gcs >> to_bq >> dbt_run >> dbt_test
 
 load_products()

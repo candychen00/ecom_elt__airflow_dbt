@@ -1,4 +1,10 @@
 
+{{
+    config(
+        tags=['customers']
+    ) 
+}}
+
 select
 
     c_sk,

@@ -6,11 +6,17 @@ sources:
     tables:
       - name: products # alias name
         identifier: raw_products # real table name
+        config:
+          tags: ['products']
 
       - name: customers
         identifier: raw_customers
+        config:
+          tags: ['customers']
 
       - name: orders
         identifier: raw_orders
+        config:
+          tags: ['orders']
 
 

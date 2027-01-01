@@ -1,6 +1,9 @@
 dbt_pj:  # Profile name (matches dbt_project.yml)
+
   target: dev  # Default target to use
+
   outputs:
+
     dev: # Development environment
       type: bigquery # Required: snowflake, bigquery, databricks, redshift, postgres, etc
       # Connection identifiers (placeholder examples, see adapter-specific pages for supported configs)
